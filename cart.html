@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carrito • APEX</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .cart-item { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--apex-border); align-items: center; }
+    .cart-item img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
+    .summary { background: #f9fafb; border-radius: 12px; padding: 20px; margin-top: 24px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo">
+        <div class="logo-mark">A</div>
+        <a href="index.html" class="logo-text" style="text-decoration:none;color:inherit;">APEX</a>
+      </div>
+      <nav class="nav">
+        <a href="index.html" class="nav-link">Inicio</a>
+        <a href="explore.html" class="nav-link">Explorar</a>
+        <a href="publish.html" class="nav-link">Publicar</a>
+      </nav>
+      <div class="header-actions">
+        <a href="cart.html" class="btn btn-ghost" style="text-decoration:none;">Carrito</a>
+        <a href="profile.html" class="btn btn-ghost" style="text-decoration:none;">Perfil</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 40px 20px; max-width: 800px;">
+    <h1 style="font-size: 32px; margin-bottom: 24px;">Tu carrito</h1>
+    <div id="cartItems">Cargando...</div>
+    <div id="summary" class="summary hidden">
+      <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+        <span>Subtotal</span>
+        <strong id="subtotal">$0.00</strong>
+      </div>
+      <div style="display:flex; justify-content:space-between; margin-bottom:16px; color:#6B7280; font-size:14px;">
+        <span>Comisión APEX (15%)</span>
+        <span id="commission">$0.00</span>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:600; margin-bottom:20px;">
+        <span>Total</span>
+        <span id="total">$0.00</span>
+      </div>
+      <a href="checkout.html" class="btn btn-primary btn-full" style="text-decoration:none; text-align:center;">Proceder al pago</a>
+    </div>
+  </main>
+
+  <script src="js/cart.js"></script>
+</body>
+</html>

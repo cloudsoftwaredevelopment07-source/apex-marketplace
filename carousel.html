@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Descubrir • APEX</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { margin: 0; background: #000; overflow: hidden; }
+    .carousel { height: 100vh; overflow-y: scroll; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+    .slide { height: 100vh; scroll-snap-align: start; position: relative; display: flex; align-items: center; justify-content: center; }
+    .slide img, .slide video { width: 100%; height: 100%; object-fit: cover; }
+    .slide-info { position: absolute; bottom: 100px; left: 20px; right: 20px; color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.7); z-index: 2; }
+    .slide-info h2 { font-size: 22px; margin-bottom: 4px; }
+    .progress-container { position: absolute; top: 0; left: 0; right: 0; height: 3px; background: rgba(255,255,255,0.2); z-index: 5; }
+    .progress-bar { height: 100%; width: 0%; background: #00A86B; transition: width 0.1s linear; }
+    .back-btn { position: fixed; top: 16px; left: 16px; z-index: 10; background: rgba(255,255,255,0.15); backdrop-filter: blur(8px); color: white; border: 1px solid rgba(255,255,255,0.2); padding: 8px 16px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .back-btn:hover { background: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+  <button class="back-btn" onclick="location.href='explore.html'">← Volver</button>
+  <div class="carousel" id="carousel"></div>
+  <script src="js/carousel.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin • APEX</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 32px; }
+    .metric-card { background: white; border: 1px solid var(--apex-border); border-radius: 12px; padding: 20px; }
+    .metric-value { font-size: 28px; font-weight: 600; color: #00A86B; }
+    .metric-label { font-size: 14px; color: #6B7280; margin-top: 4px; }
+    .admin-section { margin-bottom: 32px; }
+    .admin-section h2 { font-size: 20px; margin-bottom: 12px; }
+    .table { width: 100%; border-collapse: collapse; }
+    .table th, .table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--apex-border); font-size: 14px; }
+    .table th { background: #f9fafb; font-weight: 500; }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="index.html" class="logo">
+        <div class="logo-icon">A</div>
+        <span class="logo-text">APEX</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html" class="nav-link">Inicio</a>
+        <a href="explore.html" class="nav-link">Explorar</a>
+        <a href="admin.html" class="nav-link active">Admin</a>
+      </nav>
+      <div class="header-actions">
+        <a href="profile.html" class="nav-link">Perfil</a>
+        <button id="logoutBtn" class="btn btn-outline">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding:32px 20px;">
+    <h1 style="font-size:28px; margin-bottom:8px;">Panel de Administración</h1>
+    <p style="color:var(--apex-gray); margin-bottom:24px;">Control en tiempo real de la plataforma.</p>
+
+    <div class="admin-grid" id="metrics">
+      <div class="metric-card"><div class="metric-value" id="mUsers">—</div><div class="metric-label">Usuarios</div></div>
+      <div class="metric-card"><div class="metric-value" id="mProducts">—</div><div class="metric-label">Productos</div></div>
+      <div class="metric-card"><div class="metric-value" id="mOrders">—</div><div class="metric-label">Pedidos</div></div>
+      <div class="metric-card"><div class="metric-value" id="mChats">—</div><div class="metric-label">Conversaciones</div></div>
+    </div>
+
+    <div class="admin-section">
+      <h2>Productos recientes</h2>
+      <div id="productsTable">Cargando...</div>
+    </div>
+
+    <div class="admin-section">
+      <h2>Pedidos recientes</h2>
+      <div id="ordersTable">Cargando...</div>
+    </div>
+  </main>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Perfil • APEX</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <div class="logo">
+        <div class="logo-mark">A</div>
+        <a href="index.html" class="logo-text" style="text-decoration:none;color:inherit;">APEX</a>
+      </div>
+      <nav class="nav">
+        <a href="index.html" class="nav-link">Inicio</a>
+        <a href="explore.html" class="nav-link">Explorar</a>
+        <a href="publish.html" class="nav-link">Publicar</a>
+      </nav>
+      <div class="header-actions">
+        <div id="userMenu" class="user-menu">
+          <a href="profile.html" class="btn btn-ghost" style="text-decoration:none;">Perfil</a>
+          <button id="logoutBtn" class="btn btn-ghost">Salir</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" style="padding: 40px 20px; max-width: 640px;">
+    <h1 style="font-size: 32px; margin-bottom: 8px;">Mi Perfil</h1>
+    <p style="color: var(--apex-gray); margin-bottom: 32px;">Actualiza tu información pública.</p>
+
+    <div id="profileLoading" style="text-align:center; padding: 40px;">Cargando perfil...</div>
+
+    <form id="profileForm" class="hidden">
+      <div style="margin-bottom: 24px; text-align:center;">
+        <img id="avatarPreview" src="" alt="" style="width:96px; height:96px; border-radius:50%; object-fit:cover; background:#f4f4f5; margin-bottom:12px;">
+        <div>
+          <label class="btn btn-outline" style="cursor:pointer;">
+            Cambiar foto
+            <input type="file" id="avatarInput" accept="image/*" hidden>
+          </label>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-weight:600; margin-bottom:6px;">Nombre completo</label>
+        <input type="text" id="fullName" placeholder="Tu nombre" style="width:100%; padding:12px; border:1px solid var(--apex-border); border-radius:8px; font-size:15px;">
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <label style="display:block; font-weight:600; margin-bottom:6px;">Correo</label>
+        <input type="email" id="profileEmail" disabled style="width:100%; padding:12px; border:1px solid var(--apex-border); border-radius:8px; background:#f4f4f5; font-size:15px;">
+      </div>
+
+      <div style="margin-bottom: 24px;">
+        <label style="display:block; font-weight:600; margin-bottom:6px;">Descripción</label>
+        <textarea id="bio" rows="4" placeholder="Cuéntale a los demás sobre ti..." style="width:100%; padding:12px; border:1px solid var(--apex-border); border-radius:8px; font-size:15px; font-family:inherit; resize:vertical;"></textarea>
+      </div>
+
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <p id="profileMessage" style="margin-top:12px; font-size:14px;"></p>
+    </form>
+  </main>
+
+  <script src="js/profile.js"></script>
+</body>
+</html>
