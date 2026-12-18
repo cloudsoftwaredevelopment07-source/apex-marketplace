@@ -1,0 +1,374 @@
+import { supabase } from "./supabase";
+import { columnList, pick } from "./security/columns";
+
+const PRODUCT_PUBLIC = columnList("products", "public");
+const PROFILE_SELF = columnList("profiles", "self");
+const MESSAGE_READ = columnList("messages", "read");
+const CONVERSATION_READ = columnList("conversations", "read");
+const ORDER_READ = columnList("orders", "buyerRead");
+
+export function sanitizeFileName(name) {
+  return String(name || "file")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9.\-_]/g, "_")
+    .replace(/_+/g, "_")
+    .slice(0, 60);
+}
+
+export async function uploadProductFile(userId, file, options = {}) {
+  const safe = sanitizeFileName(file.name);
+  const path = options.path || `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${safe}`;
+  const { error } = await supabase.storage.from("product-images").upload(path, file, {
+    upsert: Boolean(options.upsert),
+  });
+  if (error) throw error;
+  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+}
+
+export async function getRecommendedProducts(userId) {
+  let products = [];
+
+  if (userId) {
+    const { data: events } = await supabase
+      .from("user_events")
+      .select("product_id, products(category)")
+      .eq("user_id", userId)
+      .eq("event_type", "view")
+      .limit(20);
+
+    const categories = {};
+    (events || []).forEach((event) => {
+      const category = event.products?.category;
+      if (category) categories[category] = (categories[category] || 0) + 1;
+    });
+    const topCategory = Object.entries(categories).sort((a, b) => b[1] - a[1])[0]?.[0];
+
+    if (topCategory) {
+      const { data } = await supabase
+        .from("products")
+        .select(PRODUCT_PUBLIC)
+        .eq("status", "active")
+        .eq("category", topCategory)
+        .order("views", { ascending: false })
+        .limit(8);
+      products = data || [];
+    }
+  }
+
+  if (!products.length) {
+    const { data } = await supabase
+      .from("products")
+      .select(PRODUCT_PUBLIC)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(8);
+    products = data || [];
+  }
+
+  return products;
+}
+
+export async function listProducts({ search, category } = {}) {
+  let query = supabase
+    .from("products")
+    .select(PRODUCT_PUBLIC)
+    .eq("status", "active")
+    .order("created_at", { ascending: false });
+  if (search) query = query.ilike("title", `%${search}%`);
+  if (category) query = query.eq("category", category);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data || [];
+}
+
+export async function getProduct(id) {
+  const { data, error } = await supabase.from("products").select(PRODUCT_PUBLIC).eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function listMyProducts(sellerId) {
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_PUBLIC)
+    .eq("seller_id", sellerId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function createProduct(input) {
+  const payload = pick("products", "insert", input);
+  const { error } = await supabase.from("products").insert(payload);
+  if (error) throw error;
+}
+
+export async function updateProduct(id, input) {
+  const payload = pick("products", "ownerUpdate", input);
+  const { error } = await supabase.from("products").update(payload).eq("id", id);
+  if (error) throw error;
+}
+
+export async function setProductStatus(id, status) {
+  const payload = pick("products", "statusUpdate", { status });
+  const { error } = await supabase.from("products").update(payload).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteProduct(id) {
+  const { error } = await supabase.from("products").delete().eq("id", id);
+  if (error) throw error;
+}
+
+export async function recordProductView(userId, productId, currentViews) {
+  const eventPayload = pick("user_events", "insert", {
+    user_id: userId,
+    product_id: productId,
+    event_type: "view",
+  });
+  await supabase.from("user_events").insert(eventPayload);
+
+  // Direct column update matches the database today. After the CLS migration,
+  // set VITE_USE_VIEW_RPC=true so only increment_product_views can change views.
+  if (import.meta.env.VITE_USE_VIEW_RPC === "true") {
+    const { error } = await supabase.rpc("increment_product_views", { p_product_id: productId });
+    if (!error) return;
+  }
+
+  const fallback = pick("products", "viewBump", { views: (currentViews || 0) + 1 });
+  await supabase.from("products").update(fallback).eq("id", productId);
+}
+
+export async function getOwnProfile(userId) {
+  const { data, error } = await supabase.from("profiles").select(PROFILE_SELF).eq("id", userId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function ensureSignupProfile(user, email) {
+  const payload = pick("profiles", "signupInsert", {
+    id: user.id,
+    email,
+    full_name: "",
+    role: "user",
+  });
+  const { error } = await supabase.from("profiles").upsert(payload, { onConflict: "id" });
+  if (error) throw error;
+}
+
+export async function saveProfile(input) {
+  const payload = pick("profiles", "selfUpsert", input);
+  const { error } = await supabase.from("profiles").upsert(payload, { onConflict: "id" });
+  if (error) throw error;
+}
+
+export async function getCartProduct(id) {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "cart"))
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function getCheckoutProduct(id) {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "checkout"))
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createPendingOrder({ buyerId, total, address }) {
+  const payload = pick("orders", "insert", {
+    buyer_id: buyerId,
+    total,
+    status: "pending_payment",
+    shipping_address: address,
+  });
+  const { data, error } = await supabase.from("orders").insert(payload).select(ORDER_READ).single();
+  if (error) throw error;
+  return data;
+}
+
+export async function insertOrderItem(input) {
+  const payload = pick("order_items", "insert", input);
+  const { error } = await supabase.from("order_items").insert(payload);
+  if (error) throw error;
+}
+
+export async function updateOrderStatus(id, status) {
+  const payload = pick("orders", "statusUpdate", { status });
+  const { error } = await supabase.from("orders").update(payload).eq("id", id);
+  if (error) throw error;
+}
+
+export async function listBuyerOrders(userId) {
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, total, status, created_at, order_items(product_id, products(title))")
+    .eq("buyer_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function listSellerOrderItems(userId) {
+  const { data, error } = await supabase
+    .from("order_items")
+    .select("order_id, orders(id, total, status, created_at, buyer_id), products(title)")
+    .eq("seller_id", userId);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function listConversations(userId) {
+  const { data, error } = await supabase
+    .from("conversations")
+    .select(`${CONVERSATION_READ}, products(title)`)
+    .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+    .order("updated_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function getChatProduct(productId) {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "chatTarget"))
+    .eq("id", productId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function findConversation(productId, buyerId) {
+  const { data, error } = await supabase
+    .from("conversations")
+    .select(CONVERSATION_READ)
+    .eq("product_id", productId)
+    .eq("buyer_id", buyerId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function createConversation(input) {
+  const payload = pick("conversations", "insert", input);
+  const { data, error } = await supabase
+    .from("conversations")
+    .insert(payload)
+    .select(CONVERSATION_READ)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function listMessages(conversationId) {
+  const { data, error } = await supabase
+    .from("messages")
+    .select(MESSAGE_READ)
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function sendMessage(input) {
+  const payload = pick("messages", "insert", input);
+  const { data, error } = await supabase.from("messages").insert(payload).select(MESSAGE_READ).single();
+  if (error) throw error;
+  return data;
+}
+
+export async function markConversationRead(conversationId, userId) {
+  const payload = pick("messages", "readUpdate", { read_at: new Date().toISOString() });
+  const { error } = await supabase
+    .from("messages")
+    .update(payload)
+    .eq("conversation_id", conversationId)
+    .neq("sender_id", userId)
+    .is("read_at", null);
+  if (error) throw error;
+}
+
+export async function touchConversation(conversationId) {
+  const payload = pick("conversations", "touch", { updated_at: new Date().toISOString() });
+  await supabase.from("conversations").update(payload).eq("id", conversationId);
+}
+
+async function countRows(table) {
+  const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true });
+  if (error) return null;
+  return count;
+}
+
+export async function loadAdminMetrics() {
+  const [users, products, orders, chats] = await Promise.all([
+    countRows("profiles"),
+    countRows("products"),
+    countRows("orders"),
+    countRows("conversations"),
+  ]);
+  return { users, products, orders, chats };
+}
+
+async function sellerNames(ids) {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
+  // public_profiles exists only after supabase/migrations is applied.
+  const source = import.meta.env.VITE_USE_PUBLIC_PROFILES === "true" ? "public_profiles" : "profiles";
+  const { data } = await supabase.from(source).select("id, full_name").in("id", unique);
+  const names = {};
+  (data || []).forEach((row) => {
+    names[row.id] = row.full_name;
+  });
+  return names;
+}
+
+export async function listAdminProducts() {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "admin"))
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw error;
+  const names = await sellerNames((data || []).map((product) => product.seller_id));
+  return (data || []).map((product) => ({ ...product, seller_name: names[product.seller_id] || "" }));
+}
+
+export async function listAdminOrders() {
+  const { data, error } = await supabase
+    .from("orders")
+    .select(columnList("orders", "admin"))
+    .order("created_at", { ascending: false })
+    .limit(10);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function listReels() {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "reel"))
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  return (data || []).filter((product) => product.video_url || (product.videos && product.videos.length > 0));
+}
+
+export async function listCarouselProducts() {
+  const { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "carousel"))
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(40);
+  if (error) throw error;
+  return data || [];
+}
