@@ -1,6 +1,8 @@
 import { CATEGORIES } from "../constants";
 import { supabase } from "./supabase";
 import { columnList, pick } from "./security/columns";
+import { productMatchesQuery, sortProducts } from "./search";
+import { isProductId, productSlug } from "./slug";
 
 const PRODUCT_PUBLIC = columnList("products", "public");
 const PROFILE_SELF = columnList("profiles", "self");
@@ -50,8 +52,27 @@ export async function getStage2Schema() {
   return stage2Schema;
 }
 
+let stage3Schema = null;
+
+export async function getStage3Schema() {
+  if (stage3Schema) return stage3Schema;
+  const slug = await supabase.from("products").select(columnList("products", "slugProbe")).limit(1);
+  const search = await supabase.rpc("search_products", {
+    q: "",
+    sort_key: "recent",
+    only_video: false,
+  });
+  stage3Schema = {
+    slug: !slug.error,
+    search: !search.error,
+  };
+  return stage3Schema;
+}
+
 async function productPublicColumns() {
   const schema = await getStage2Schema();
+  const stage3 = await getStage3Schema();
+  if (stage3.slug && schema.categoryId) return columnList("products", "publicStage3");
   return schema.categoryId ? columnList("products", "publicStage2") : PRODUCT_PUBLIC;
 }
 
@@ -171,17 +192,46 @@ export async function getRecommendedProducts(userId) {
   return hydrateProducts(products);
 }
 
-export async function listProducts({ search, category } = {}) {
+function applyLocalDiscovery(rows, { search, minPrice, maxPrice, sort, onlyVideo } = {}) {
+  let next = rows;
+  if (search) next = next.filter((product) => productMatchesQuery(product, search));
+  if (minPrice !== "" && minPrice != null && Number.isFinite(Number(minPrice))) {
+    next = next.filter((product) => Number(product.price) >= Number(minPrice));
+  }
+  if (maxPrice !== "" && maxPrice != null && Number.isFinite(Number(maxPrice))) {
+    next = next.filter((product) => Number(product.price) <= Number(maxPrice));
+  }
+  if (onlyVideo) {
+    next = next.filter((product) => product.video_url || (product.videos && product.videos.length > 0));
+  }
+  return sortProducts(next, sort || "recent");
+}
+
+export async function listProducts({ search, category, minPrice, maxPrice, sort, onlyVideo } = {}) {
+  const stage3 = await getStage3Schema();
+  if (stage3.search) {
+    const { data, error } = await supabase.rpc("search_products", {
+      q: search || "",
+      cat: category || null,
+      min_price: minPrice === "" || minPrice == null ? null : Number(minPrice),
+      max_price: maxPrice === "" || maxPrice == null ? null : Number(maxPrice),
+      sort_key: sort || "recent",
+      only_video: Boolean(onlyVideo),
+    });
+    if (error) throw error;
+    return hydrateProducts(data || []);
+  }
+
   let query = supabase
     .from("products")
     .select(await productPublicColumns())
     .eq("status", "active")
     .order("created_at", { ascending: false });
-  if (search) query = query.ilike("title", `%${search}%`);
   if (category) query = await applyCategoryFilter(query, category);
   const { data, error } = await query;
   if (error) throw error;
-  return hydrateProducts(data || []);
+  const hydrated = await hydrateProducts(data || []);
+  return applyLocalDiscovery(hydrated, { search, minPrice, maxPrice, sort, onlyVideo });
 }
 
 export async function getProduct(id) {
@@ -190,6 +240,24 @@ export async function getProduct(id) {
   if (!data) return data;
   const [product] = await hydrateProducts([data]);
   return product;
+}
+
+export async function getProductByRef(ref) {
+  if (isProductId(ref)) return getProduct(ref);
+  const stage3 = await getStage3Schema();
+  if (stage3.slug && /^[a-z0-9-]+$/.test(ref || "")) {
+    const { data, error } = await supabase
+      .from("products")
+      .select(await productPublicColumns())
+      .eq("slug", ref)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
+    const [product] = await hydrateProducts([data]);
+    return product;
+  }
+  const rows = await listProducts();
+  return rows.find((product) => productSlug(product) === ref) || null;
 }
 
 export async function listMyProducts(sellerId) {

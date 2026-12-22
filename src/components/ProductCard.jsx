@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { money } from "../constants";
+import { productPath } from "../lib/slug";
 
 export default function ProductCard({ product, preferVideo = false }) {
   const image = product.images?.[0];
@@ -22,7 +23,7 @@ export default function ProductCard({ product, preferVideo = false }) {
   }
 
   return (
-    <Link to={`/product/${product.id}`} className="product-card">
+    <Link to={productPath(product)} className="product-card">
       {media}
       <div className="product-info">
         <h3>{product.title}</h3>

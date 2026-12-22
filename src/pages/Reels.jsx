@@ -2,11 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { money } from "../constants";
 import { listReels } from "../lib/api";
+import { productPath } from "../lib/slug";
+
+const PRELOAD_RADIUS = 1;
 
 export default function Reels() {
   const [reels, setReels] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [soundOn, setSoundOn] = useState(false);
   const containerRef = useRef(null);
+  const activeIndexRef = useRef(0);
 
   useEffect(() => {
     document.title = "Reels • APEX";
@@ -26,54 +32,79 @@ export default function Reels() {
   useEffect(() => {
     const root = containerRef.current;
     if (!root || status !== "ready") return undefined;
-    const videos = root.querySelectorAll("video");
+
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        const video = entry.target;
-        const bar = video.parentElement?.querySelector(".progress");
-        if (entry.isIntersecting) {
-          video.muted = false;
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-          video.currentTime = 0;
-          if (bar) bar.style.width = "0%";
-        }
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.6) return;
+        const index = Number(entry.target.getAttribute("data-index"));
+        if (!Number.isInteger(index) || index === activeIndexRef.current) return;
+        activeIndexRef.current = index;
+        setActiveIndex(index);
       });
-    }, { threshold: 0.6 });
-    videos.forEach((video) => observer.observe(video));
+    }, { root, threshold: [0.6] });
+
+    root.querySelectorAll(".reel").forEach((reel) => observer.observe(reel));
     return () => observer.disconnect();
   }, [status, reels]);
 
+  useEffect(() => {
+    const root = containerRef.current;
+    if (!root || status !== "ready") return undefined;
+    const videos = [...root.querySelectorAll("video")];
+    videos.forEach((video) => {
+      const index = Number(video.closest(".reel")?.getAttribute("data-index"));
+      if (index === activeIndex) {
+        video.muted = !soundOn;
+        video.play().catch(() => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+      } else {
+        video.pause();
+      }
+    });
+
+    let frame = 0;
+    const tick = () => {
+      const video = videos.find((item) => Number(item.closest(".reel")?.getAttribute("data-index")) === activeIndex);
+      const bar = video?.parentElement?.querySelector(".progress");
+      if (video && bar && video.duration) {
+        bar.style.width = `${(video.currentTime / video.duration) * 100}%`;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [activeIndex, soundOn, status, reels]);
+
   return (
     <>
-      <Link to="/explore" className="overlay-back">← Explorar</Link>
+      <Link to="/explorar" className="overlay-back">← Explorar</Link>
+      <button type="button" className="reel-sound" onClick={() => setSoundOn((value) => !value)}>
+        {soundOn ? "Silenciar" : "Activar sonido"}
+      </button>
       <div className="reels-container" ref={containerRef}>
         {status === "loading" && <div className="screen-message">Cargando reels...</div>}
         {status === "error" && <div className="screen-message">Error al cargar</div>}
         {status === "empty" && <div className="screen-message">No hay reels disponibles</div>}
         {status === "ready" && reels.map((product, index) => {
           const url = (product.videos && product.videos[0]) || product.video_url;
+          const near = Math.abs(index - activeIndex) <= PRELOAD_RADIUS;
           return (
-            <div className="reel" key={product.id}>
+            <div className="reel" key={product.id} data-index={index}>
               <video
-                src={url}
+                src={near ? url : undefined}
                 loop
                 playsInline
-                muted
-                autoPlay={index === 0}
-                onTimeUpdate={(event) => {
-                  const video = event.currentTarget;
-                  const bar = video.parentElement?.querySelector(".progress");
-                  if (bar && video.duration) bar.style.width = `${(video.currentTime / video.duration) * 100}%`;
-                }}
+                muted={!soundOn || index !== activeIndex}
+                preload={near ? (index === activeIndex ? "auto" : "metadata") : "none"}
               />
               <div className="reel-info">
                 <h3>{product.title}</h3>
                 <div className="price">{money(product.price)}</div>
               </div>
               <div className="reel-actions">
-                <Link className="action-btn" to={`/product/${product.id}`} aria-label="Ver producto">🛒</Link>
+                <Link className="action-btn" to={productPath(product)} aria-label="Ver producto">🛒</Link>
                 <Link className="action-btn" to={`/chat?product=${product.id}`} aria-label="Contactar">💬</Link>
               </div>
               <div className="progress" />

@@ -21,7 +21,7 @@ export default function Header() {
         </Link>
         <nav className="nav">
           <Item to="/" end>Inicio</Item>
-          <Item to="/explore">Explorar</Item>
+          <Item to="/explorar">Explorar</Item>
           <Item to="/publicar">Publicar</Item>
           <Item to="/chat">Mensajes</Item>
         </nav>

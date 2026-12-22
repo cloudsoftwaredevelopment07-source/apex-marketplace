@@ -51,7 +51,7 @@ export default function Home() {
           <h1>Compra y vende<br />con confianza</h1>
           <p className="hero-subtitle">El dinero queda retenido hasta que confirmes la entrega. APEX cobra el 15%. Tú te quedas con el resto.</p>
           <div className="hero-actions">
-            <Link to="/explore" className="btn btn-primary btn-lg">Explorar productos</Link>
+            <Link to="/explorar" className="btn btn-primary btn-lg">Explorar productos</Link>
             <Link to="/reels" className="btn btn-outline btn-lg">Ver Reels</Link>
             <Link to="/publicar" className="btn btn-outline btn-lg">Publicar un artículo</Link>
           </div>
@@ -61,7 +61,7 @@ export default function Home() {
       <div className="categories-bar">
         <div className="container categories">
           {categories.map((category) => (
-            <Link key={category.value} to={`/explore?cat=${category.value}`} className="cat-pill">{category.label}</Link>
+            <Link key={category.value} to={`/explorar?cat=${category.value}`} className="cat-pill">{category.label}</Link>
           ))}
         </div>
       </div>
@@ -70,7 +70,7 @@ export default function Home() {
         <section className="section">
           <div className="section-header">
             <h2>Productos recientes</h2>
-            <Link to="/explore" className="see-all">Ver todo →</Link>
+            <Link to="/explorar" className="see-all">Ver todo →</Link>
           </div>
           {status === "loading" && <p className="muted">Cargando productos...</p>}
           {status === "error" && <p className="muted">Error de conexión</p>}

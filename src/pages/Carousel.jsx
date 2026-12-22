@@ -103,7 +103,7 @@ export default function Carousel() {
 
   return (
     <>
-      <Link to="/explore" className="overlay-back">← Volver</Link>
+      <Link to="/explorar" className="overlay-back">← Volver</Link>
       <div className="carousel" ref={rootRef}>
         {status === "empty" && <p className="screen-message">No hay productos aún.</p>}
         {status === "ready" && products.map((product, index) => (

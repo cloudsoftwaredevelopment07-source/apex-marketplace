@@ -17,6 +17,11 @@ import Publish from "./pages/Publish";
 import Reels from "./pages/Reels";
 import Terms from "./pages/Terms";
 
+function ExploreRedirect() {
+  const location = useLocation();
+  return <Navigate to={`/explorar${location.search}`} replace />;
+}
+
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
@@ -31,7 +36,9 @@ export default function App() {
       <ScrollToTop />
       <Routes>
         <Route path="/" element={<Home />} />
-        <Route path="/explore" element={<Explore />} />
+        <Route path="/explorar" element={<Explore />} />
+        <Route path="/explore" element={<ExploreRedirect />} />
+        <Route path="/p/:slug" element={<Product />} />
         <Route path="/product/:id" element={<Product />} />
         <Route path="/publicar" element={<ProtectedRoute><Publish /></ProtectedRoute>} />
         <Route path="/editar/:id" element={<ProtectedRoute><EditProduct /></ProtectedRoute>} />

@@ -3,11 +3,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import Layout from "../components/Layout";
 import { categoryLabel, money } from "../constants";
 import { useAuth } from "../context/AuthContext";
-import { getProduct, recordProductView } from "../lib/api";
+import { getProductByRef, recordProductView } from "../lib/api";
 import { addToCart } from "../lib/cart";
 
 export default function Product() {
-  const { id } = useParams();
+  const { id, slug } = useParams();
+  const productRef = slug || id;
   const navigate = useNavigate();
   const { user } = useAuth();
   const [product, setProduct] = useState(null);
@@ -21,7 +22,7 @@ export default function Product() {
   useEffect(() => {
     let activeRequest = true;
     setStatus("loading");
-    getProduct(id)
+    getProductByRef(productRef)
       .then((row) => {
         if (!activeRequest) return;
         if (!row) {
@@ -43,7 +44,7 @@ export default function Product() {
     return () => {
       activeRequest = false;
     };
-  }, [id]);
+  }, [productRef]);
 
   useEffect(() => {
     if (!user || !product) return undefined;
