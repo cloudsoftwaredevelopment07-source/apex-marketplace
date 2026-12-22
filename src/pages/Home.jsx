@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Layout from "../components/Layout";
 import ProductCard from "../components/ProductCard";
-import { CATEGORIES } from "../constants";
 import { useAuth } from "../context/AuthContext";
+import { useCategories } from "../hooks/useCategories";
 import { getRecommendedProducts } from "../lib/api";
 
 export default function Home() {
   const { user, openAuth } = useAuth();
+  const categories = useCategories();
   const [params] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
@@ -52,14 +53,14 @@ export default function Home() {
           <div className="hero-actions">
             <Link to="/explore" className="btn btn-primary btn-lg">Explorar productos</Link>
             <Link to="/reels" className="btn btn-outline btn-lg">Ver Reels</Link>
-            <Link to="/publish" className="btn btn-outline btn-lg">Publicar un artículo</Link>
+            <Link to="/publicar" className="btn btn-outline btn-lg">Publicar un artículo</Link>
           </div>
         </div>
       </section>
 
       <div className="categories-bar">
         <div className="container categories">
-          {CATEGORIES.map((category) => (
+          {categories.map((category) => (
             <Link key={category.value} to={`/explore?cat=${category.value}`} className="cat-pill">{category.label}</Link>
           ))}
         </div>

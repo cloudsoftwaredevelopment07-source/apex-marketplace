@@ -22,7 +22,7 @@ export default function Header() {
         <nav className="nav">
           <Item to="/" end>Inicio</Item>
           <Item to="/explore">Explorar</Item>
-          <Item to="/publish">Publicar</Item>
+          <Item to="/publicar">Publicar</Item>
           <Item to="/chat">Mensajes</Item>
         </nav>
         <div className="header-actions">

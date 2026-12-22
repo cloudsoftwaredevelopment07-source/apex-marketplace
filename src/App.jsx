@@ -6,6 +6,7 @@ import Carousel from "./pages/Carousel";
 import Cart from "./pages/Cart";
 import Chat from "./pages/Chat";
 import Checkout from "./pages/Checkout";
+import EditProduct from "./pages/EditProduct";
 import Explore from "./pages/Explore";
 import Home from "./pages/Home";
 import Orders from "./pages/Orders";
@@ -32,7 +33,9 @@ export default function App() {
         <Route path="/" element={<Home />} />
         <Route path="/explore" element={<Explore />} />
         <Route path="/product/:id" element={<Product />} />
-        <Route path="/publish" element={<ProtectedRoute><Publish /></ProtectedRoute>} />
+        <Route path="/publicar" element={<ProtectedRoute><Publish /></ProtectedRoute>} />
+        <Route path="/editar/:id" element={<ProtectedRoute><EditProduct /></ProtectedRoute>} />
+        <Route path="/publish" element={<Navigate to="/publicar" replace />} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />

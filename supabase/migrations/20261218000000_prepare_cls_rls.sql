@@ -94,11 +94,11 @@ grant select (
   images, video_url, videos, status, views, created_at
 ) on public.products to anon, authenticated;
 grant insert (
-  seller_id, title, description, price, category,
+  seller_id, title, description, price, category, category_id,
   images, video_url, videos, status
 ) on public.products to authenticated;
 grant update (
-  title, description, price, category, images, video_url, videos, status
+  title, description, price, category, category_id, images, video_url, videos, status
 ) on public.products to authenticated;
 grant delete on public.products to authenticated;
 

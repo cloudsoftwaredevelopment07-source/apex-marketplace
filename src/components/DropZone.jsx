@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-export default function DropZone({ onFiles, title, hint, compact = false }) {
+export default function DropZone({ onFiles, title, hint, compact = false, accept = "image/*,video/*", multiple = true }) {
   const inputRef = useRef(null);
 
   return (
@@ -23,8 +23,8 @@ export default function DropZone({ onFiles, title, hint, compact = false }) {
       <input
         ref={inputRef}
         type="file"
-        accept="image/*,video/*"
-        multiple
+        accept={accept}
+        multiple={multiple}
         hidden
         onChange={(event) => {
           onFiles(event.target.files);

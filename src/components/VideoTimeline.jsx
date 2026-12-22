@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { MAX_VIDEO_SECONDS, MIN_VIDEO_SECONDS } from "../constants";
 
 export default function VideoTimeline({ file, onChange }) {
   const videoRef = useRef(null);
   const trackRef = useRef(null);
-  const durationRef = useRef(90);
-  const rangeRef = useRef({ start: 0, end: 90 });
+  const durationRef = useRef(MAX_VIDEO_SECONDS);
+  const rangeRef = useRef({ start: 0, end: MAX_VIDEO_SECONDS });
   const onChangeRef = useRef(onChange);
   const [url, setUrl] = useState("");
-  const [duration, setDuration] = useState(90);
-  const [range, setRange] = useState({ start: 0, end: 90 });
+  const [duration, setDuration] = useState(MAX_VIDEO_SECONDS);
+  const [range, setRange] = useState({ start: 0, end: MAX_VIDEO_SECONDS });
   const dragRef = useRef(null);
 
   onChangeRef.current = onChange;
@@ -38,11 +39,11 @@ export default function VideoTimeline({ file, onChange }) {
       const isStart = dragRef.current === "start";
       let nextStart = start;
       let nextEnd = end;
-      if (isStart) nextStart = Math.max(0, Math.min(time, end - 15));
-      else nextEnd = Math.min(durationRef.current, Math.max(time, start + 15));
-      if (nextEnd - nextStart > 90) {
-        if (isStart) nextStart = nextEnd - 90;
-        else nextEnd = nextStart + 90;
+      if (isStart) nextStart = Math.max(0, Math.min(time, end - MIN_VIDEO_SECONDS));
+      else nextEnd = Math.min(durationRef.current, Math.max(time, start + MIN_VIDEO_SECONDS));
+      if (nextEnd - nextStart > MAX_VIDEO_SECONDS) {
+        if (isStart) nextStart = nextEnd - MAX_VIDEO_SECONDS;
+        else nextEnd = nextStart + MAX_VIDEO_SECONDS;
       }
       commit({ start: nextStart, end: nextEnd }, isStart ? nextStart : nextEnd);
     }
@@ -61,8 +62,8 @@ export default function VideoTimeline({ file, onChange }) {
 
   function onLoaded() {
     const video = videoRef.current;
-    const nextDuration = Math.min(video?.duration || 90, 120);
-    const end = Math.min(nextDuration, 90);
+    const nextDuration = video?.duration || MAX_VIDEO_SECONDS;
+    const end = Math.min(nextDuration, MAX_VIDEO_SECONDS);
     durationRef.current = nextDuration;
     setDuration(nextDuration);
     const next = { start: 0, end };

@@ -12,7 +12,8 @@ Reglas para cualquier agente o persona que modifique este repositorio.
 - No permitas que el navegador escriba `profiles.role` fuera del alta controlada, ni que un usuario se asigne `admin`.
 - No rompas el login, la publicación de productos ni el carrito (`apex_cart` en `localStorage`).
 - No cambies el color principal `#00A86B`.
-- No apliques `supabase/migrations/20261218000000_prepare_cls_rls.sql` sin revisar tipos y políticas contra el esquema real.
+- No pongas credenciales de Cloudflare R2 en el cliente, en el repositorio ni en logs. El navegador solo puede llamar a un endpoint de firma.
+- No apliques `supabase/migrations/20261218000000_prepare_cls_rls.sql` ni `supabase/migrations/20261222000000_stage2_photo_first.sql` sin revisar tipos y políticas contra el esquema real.
 
 ## Seguridad
 

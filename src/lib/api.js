@@ -1,3 +1,4 @@
+import { CATEGORIES } from "../constants";
 import { supabase } from "./supabase";
 import { columnList, pick } from "./security/columns";
 
@@ -98,15 +99,96 @@ export async function listMyProducts(sellerId) {
   return data || [];
 }
 
-export async function createProduct(input) {
-  const payload = pick("products", "insert", input);
-  const { error } = await supabase.from("products").insert(payload);
+let stage2Schema = null;
+
+function missingRelation(error) {
+  const code = error?.code || "";
+  const message = error?.message || "";
+  return code === "PGRST205" || code === "42P01" || code === "PGRST204" || code === "42703"
+    || /Could not find the (table|.*column)/i.test(message)
+    || /column .* does not exist/i.test(message);
+}
+
+export async function getStage2Schema() {
+  if (stage2Schema) return stage2Schema;
+  const categories = await supabase.from("categories").select(columnList("categories", "public")).limit(1);
+  const media = await supabase.from("product_media").select(columnList("product_media", "public")).limit(1);
+  stage2Schema = {
+    categories: !categories.error,
+    productMedia: !media.error,
+  };
+  return stage2Schema;
+}
+
+export async function listCategories() {
+  const fallback = CATEGORIES.map((category, index) => ({
+    id: null,
+    value: category.value,
+    label: category.label,
+    sort_order: index + 1,
+  }));
+  const { data, error } = await supabase
+    .from("categories")
+    .select(columnList("categories", "public"))
+    .eq("active", true)
+    .order("sort_order", { ascending: true });
+  if (error || !data?.length) return fallback;
+  return data.map((row) => ({
+    id: row.id,
+    value: row.slug,
+    label: row.name,
+    sort_order: row.sort_order,
+  }));
+}
+
+async function writeProduct(mode, id, input) {
+  const scope = mode === "insert" ? "insert" : "ownerUpdate";
+  const payload = pick("products", scope, input);
+  const run = async (body) => {
+    if (mode === "insert") {
+      return supabase.from("products").insert(body).select("id").single();
+    }
+    return supabase.from("products").update(body).eq("id", id).select("id").single();
+  };
+
+  let { data, error } = await run(payload);
+  if (error && payload.category_id && missingRelation(error)) {
+    const retry = { ...payload };
+    delete retry.category_id;
+    ({ data, error } = await run(retry));
+  }
   if (error) throw error;
+  return data;
+}
+
+export async function createProduct(input) {
+  return writeProduct("insert", null, input);
 }
 
 export async function updateProduct(id, input) {
-  const payload = pick("products", "ownerUpdate", input);
-  const { error } = await supabase.from("products").update(payload).eq("id", id);
+  return writeProduct("update", id, input);
+}
+
+export async function listProductMedia(productId) {
+  const schema = await getStage2Schema();
+  if (!schema.productMedia) return [];
+  const { data, error } = await supabase
+    .from("product_media")
+    .select(columnList("product_media", "public"))
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function replaceProductMedia(productId, rows) {
+  const schema = await getStage2Schema();
+  if (!schema.productMedia) return;
+  const { error: deleteError } = await supabase.from("product_media").delete().eq("product_id", productId);
+  if (deleteError) throw deleteError;
+  if (!rows.length) return;
+  const payload = rows.map((row) => pick("product_media", "insert", { ...row, product_id: productId }));
+  const { error } = await supabase.from("product_media").insert(payload);
   if (error) throw error;
 }
 

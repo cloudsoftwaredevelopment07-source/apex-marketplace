@@ -9,7 +9,9 @@ export const CATEGORIES = [
 
 export const COMMISSION_RATE = 0.15;
 export const CART_KEY = "apex_cart";
-export const MAX_MEDIA = 10;
+export const MAX_PHOTOS = 6;
+export const MAX_VIDEO_SECONDS = 30;
+export const MIN_VIDEO_SECONDS = 1;
 
 export function money(value) {
   return `$${Number(value || 0).toFixed(2)}`;

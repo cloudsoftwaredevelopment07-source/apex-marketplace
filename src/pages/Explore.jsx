@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { CategoryFilter } from "../components/CategoryFields";
 import Layout from "../components/Layout";
 import ProductCard from "../components/ProductCard";
+import { useCategories } from "../hooks/useCategories";
 import { listProducts } from "../lib/api";
 
 export default function Explore() {
@@ -11,6 +12,7 @@ export default function Explore() {
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState([]);
   const [status, setStatus] = useState("loading");
+  const categories = useCategories();
 
   useEffect(() => {
     document.title = "Explorar • APEX";
@@ -52,7 +54,7 @@ export default function Explore() {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Buscar..."
           />
-          <CategoryFilter value={category} onChange={setCategory} />
+          <CategoryFilter value={category} onChange={setCategory} categories={categories} />
           <Link to="/reels" className="btn btn-primary">Ver Reels</Link>
         </div>
         {status === "loading" && <p className="muted">Cargando productos...</p>}
