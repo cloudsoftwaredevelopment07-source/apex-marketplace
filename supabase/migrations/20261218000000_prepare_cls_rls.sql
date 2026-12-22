@@ -90,7 +90,7 @@ grant select on public.public_profiles to anon, authenticated;
 
 revoke all on table public.products from anon, authenticated;
 grant select (
-  id, seller_id, title, description, price, category,
+  id, seller_id, title, description, price, category, category_id,
   images, video_url, videos, status, views, created_at
 ) on public.products to anon, authenticated;
 grant insert (

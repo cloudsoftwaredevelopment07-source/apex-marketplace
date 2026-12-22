@@ -17,16 +17,18 @@ Estado: completada.
 
 ## Etapa 2 — Publicación de productos foto-primero
 
-Estado: completada en código. La migración SQL está preparada y todavía no se aplicó al proyecto real.
+Estado: Etapa 2 - Pendiente de aplicación manual de migración SQL.
 
 - [x] Migración `supabase/migrations/20261222000000_stage2_photo_first.sql` para `categories`, `products.category_id` y `product_media`.
+- [x] Revisión de compatibilidad contra el esquema real: ids uuid, `products.category` con los slugs actuales, y columnas `images`, `video_url` y `videos` presentes.
 - [x] La migración es aditiva: conserva `products.images`, `products.video_url` y `products.videos`.
 - [x] Publicación con hasta 6 fotos, reencode a WebP por canvas (sin EXIF) y 1 video de hasta 30 segundos.
 - [x] Páginas protegidas `/publicar` y `/editar/:id`. `/publish` redirige a `/publicar`.
 - [x] Estructura de Cloudflare R2 detrás de un endpoint de firma. El valor por defecto sigue siendo Supabase Storage.
-- [x] El cliente sigue leyendo el catálogo con las columnas actuales mientras `categories` y `product_media` no existan en el esquema real.
-- [ ] Revisar y aplicar `20261222000000_stage2_photo_first.sql` contra el esquema real.
-- [ ] Después de aplicarla, confirmar que un alta nueva escribe `category_id` y filas en `product_media`.
+- [x] El cliente prioriza `category_id` y `product_media` cuando la migración ya está aplicada, y usa las columnas actuales si un producto todavía no tiene filas de medios.
+- [x] Instrucciones de aplicación manual en `docs/HANDOFF.md`.
+- [ ] Aplicar a mano `20261222000000_stage2_photo_first.sql` en el SQL Editor de Supabase.
+- [ ] Después de aplicarla, recargar la app y confirmar que un alta nueva escribe `category_id` y filas en `product_media`.
 
 ## Pendiente heredado de la Etapa 1
 
@@ -38,7 +40,6 @@ Estado: completada en código. La migración SQL está preparada y todavía no s
 
 ## Etapa 3 — Continuación modular
 
-Estado: pendiente. No empezar reescribiendo las etapas cerradas.
+Estado: pendiente. No empezar mientras la migración SQL de la Etapa 2 siga sin aplicarse.
 
 - [ ] Seguir modularizando por dominio (auth, catálogo, publicación, carrito, pedidos, chat) sin romper login, publicación ni carrito.
-- [ ] Cuando `product_media` exista en el esquema real, el detalle de producto puede leer esa tabla y seguir usando `images` / `video_url` como respaldo.

@@ -27,8 +27,108 @@ export async function uploadProductFile(userId, file, options = {}) {
   return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
 }
 
+let stage2Schema = null;
+
+function missingRelation(error) {
+  const code = error?.code || "";
+  const message = error?.message || "";
+  return code === "PGRST205" || code === "42P01" || code === "PGRST204" || code === "42703"
+    || /Could not find the (table|.*column)/i.test(message)
+    || /column .* does not exist/i.test(message);
+}
+
+export async function getStage2Schema() {
+  if (stage2Schema) return stage2Schema;
+  const categories = await supabase.from("categories").select(columnList("categories", "public")).limit(1);
+  const media = await supabase.from("product_media").select(columnList("product_media", "public")).limit(1);
+  const categoryId = await supabase.from("products").select(columnList("products", "categoryIdProbe")).limit(1);
+  stage2Schema = {
+    categories: !categories.error,
+    productMedia: !media.error,
+    categoryId: !categoryId.error,
+  };
+  return stage2Schema;
+}
+
+async function productPublicColumns() {
+  const schema = await getStage2Schema();
+  return schema.categoryId ? columnList("products", "publicStage2") : PRODUCT_PUBLIC;
+}
+
+function safeSlug(value) {
+  return /^[a-z0-9-]+$/.test(value || "") ? value : null;
+}
+
+function safeUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || "") ? value : null;
+}
+
+async function applyCategoryFilter(query, category) {
+  const slug = safeSlug(category);
+  if (!slug) return query.eq("category", category);
+  const schema = await getStage2Schema();
+  if (schema.categoryId && schema.categories) {
+    const categories = await listCategories();
+    const match = categories.find((row) => row.value === slug && safeUuid(row.id));
+    if (match) {
+      return query.or(`category_id.eq.${match.id},and(category_id.is.null,category.eq.${slug})`);
+    }
+  }
+  return query.eq("category", slug);
+}
+
+async function hydrateProducts(rows) {
+  const products = (rows || []).map((row) => ({ ...row }));
+  if (!products.length) return products;
+  const schema = await getStage2Schema();
+
+  if (schema.categoryId && schema.categories) {
+    const categories = await listCategories();
+    const slugById = {};
+    categories.forEach((row) => {
+      if (row.id) slugById[row.id] = row.value;
+    });
+    products.forEach((product) => {
+      if (product.category_id && slugById[product.category_id]) {
+        product.category = slugById[product.category_id];
+      }
+    });
+  }
+
+  if (!schema.productMedia) return products;
+
+  const ids = products.map((product) => product.id).filter(Boolean);
+  const { data, error } = await supabase
+    .from("product_media")
+    .select(columnList("product_media", "public"))
+    .in("product_id", ids)
+    .order("sort_order", { ascending: true });
+  if (error) throw error;
+
+  const grouped = {};
+  (data || []).forEach((row) => {
+    if (!grouped[row.product_id]) grouped[row.product_id] = [];
+    grouped[row.product_id].push(row);
+  });
+
+  return products.map((product) => {
+    const media = grouped[product.id] || [];
+    if (!media.length) return product;
+    const images = media.filter((row) => row.kind === "image").map((row) => row.public_url);
+    const videos = media.filter((row) => row.kind === "video").map((row) => row.public_url);
+    return {
+      ...product,
+      images,
+      videos,
+      video_url: videos[0] || null,
+      media,
+    };
+  });
+}
+
 export async function getRecommendedProducts(userId) {
   let products = [];
+  const columns = await productPublicColumns();
 
   if (userId) {
     const { data: events } = await supabase
@@ -46,13 +146,14 @@ export async function getRecommendedProducts(userId) {
     const topCategory = Object.entries(categories).sort((a, b) => b[1] - a[1])[0]?.[0];
 
     if (topCategory) {
-      const { data } = await supabase
+      let query = supabase
         .from("products")
-        .select(PRODUCT_PUBLIC)
+        .select(columns)
         .eq("status", "active")
-        .eq("category", topCategory)
         .order("views", { ascending: false })
         .limit(8);
+      query = await applyCategoryFilter(query, topCategory);
+      const { data } = await query;
       products = data || [];
     }
   }
@@ -60,64 +161,45 @@ export async function getRecommendedProducts(userId) {
   if (!products.length) {
     const { data } = await supabase
       .from("products")
-      .select(PRODUCT_PUBLIC)
+      .select(columns)
       .eq("status", "active")
       .order("created_at", { ascending: false })
       .limit(8);
     products = data || [];
   }
 
-  return products;
+  return hydrateProducts(products);
 }
 
 export async function listProducts({ search, category } = {}) {
   let query = supabase
     .from("products")
-    .select(PRODUCT_PUBLIC)
+    .select(await productPublicColumns())
     .eq("status", "active")
     .order("created_at", { ascending: false });
   if (search) query = query.ilike("title", `%${search}%`);
-  if (category) query = query.eq("category", category);
+  if (category) query = await applyCategoryFilter(query, category);
   const { data, error } = await query;
   if (error) throw error;
-  return data || [];
+  return hydrateProducts(data || []);
 }
 
 export async function getProduct(id) {
-  const { data, error } = await supabase.from("products").select(PRODUCT_PUBLIC).eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("products").select(await productPublicColumns()).eq("id", id).maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data) return data;
+  const [product] = await hydrateProducts([data]);
+  return product;
 }
 
 export async function listMyProducts(sellerId) {
   const { data, error } = await supabase
     .from("products")
-    .select(PRODUCT_PUBLIC)
+    .select(await productPublicColumns())
     .eq("seller_id", sellerId)
     .order("created_at", { ascending: false });
   if (error) throw error;
-  return data || [];
-}
-
-let stage2Schema = null;
-
-function missingRelation(error) {
-  const code = error?.code || "";
-  const message = error?.message || "";
-  return code === "PGRST205" || code === "42P01" || code === "PGRST204" || code === "42703"
-    || /Could not find the (table|.*column)/i.test(message)
-    || /column .* does not exist/i.test(message);
-}
-
-export async function getStage2Schema() {
-  if (stage2Schema) return stage2Schema;
-  const categories = await supabase.from("categories").select(columnList("categories", "public")).limit(1);
-  const media = await supabase.from("product_media").select(columnList("product_media", "public")).limit(1);
-  stage2Schema = {
-    categories: !categories.error,
-    productMedia: !media.error,
-  };
-  return stage2Schema;
+  return hydrateProducts(data || []);
 }
 
 export async function listCategories() {
@@ -252,7 +334,9 @@ export async function getCartProduct(id) {
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
-  return data;
+  if (!data) return data;
+  const [product] = await hydrateProducts([data]);
+  return product;
 }
 
 export async function getCheckoutProduct(id) {
@@ -441,7 +525,8 @@ export async function listReels() {
     .order("created_at", { ascending: false })
     .limit(40);
   if (error) throw error;
-  return (data || []).filter((product) => product.video_url || (product.videos && product.videos.length > 0));
+  const products = await hydrateProducts(data || []);
+  return products.filter((product) => product.video_url || (product.videos && product.videos.length > 0));
 }
 
 export async function listCarouselProducts() {
@@ -452,5 +537,5 @@ export async function listCarouselProducts() {
     .order("created_at", { ascending: false })
     .limit(40);
   if (error) throw error;
-  return data || [];
+  return hydrateProducts(data || []);
 }

@@ -2,6 +2,13 @@
 -- Aditiva: no borra products.images, products.video_url ni products.videos.
 -- Revisar tipos contra el esquema real antes de ejecutarla.
 -- No aplicar 20261218000000_prepare_cls_rls.sql como parte de este archivo.
+--
+-- Compatibilidad revisada contra el proyecto real:
+-- products.id y products.seller_id son uuid; products.category es texto con
+-- los slugs ropa, calzado, accesorios, electronica, hogar y otros.
+-- No copia images/videos a product_media: hay publicaciones con más de 6 fotos
+-- o más de 1 video, y el trigger rechazaría esas filas. Esas publicaciones
+-- siguen leyéndose desde las columnas actuales hasta que se guarden de nuevo.
 
 create table if not exists public.categories (
   id uuid primary key default gen_random_uuid(),
@@ -26,6 +33,9 @@ set name = excluded.name,
 
 alter table public.products
   add column if not exists category_id uuid references public.categories(id);
+
+create index if not exists products_category_id_idx
+  on public.products (category_id);
 
 update public.products p
 set category_id = c.id
@@ -58,6 +68,7 @@ create index if not exists product_media_product_sort_idx
 create or replace function public.enforce_product_media_limits()
 returns trigger
 language plpgsql
+set search_path = public
 as $$
 declare
   image_count integer;
@@ -85,7 +96,7 @@ drop trigger if exists enforce_product_media_limits on public.product_media;
 create trigger enforce_product_media_limits
   before insert or update on public.product_media
   for each row
-  execute function public.enforce_product_media_limits();
+  execute procedure public.enforce_product_media_limits();
 
 alter table public.categories enable row level security;
 alter table public.product_media enable row level security;
@@ -124,6 +135,9 @@ create policy product_media_seller_write on public.product_media
     )
   );
 
+revoke all on table public.categories from anon, authenticated;
+revoke all on table public.product_media from anon, authenticated;
+
 grant select (id, slug, name, sort_order, active, created_at) on public.categories to anon, authenticated;
 grant select (
   id, product_id, kind, storage_provider, storage_path, public_url,
@@ -141,6 +155,7 @@ grant delete on public.product_media to authenticated;
 
 -- Si la migración de CLS ya revocó los privilegios de tabla, category_id
 -- necesita grant propio. Si los privilegios de tabla siguen vigentes, esto no los amplía.
+grant select (category_id) on public.products to anon, authenticated;
 grant insert (category_id) on public.products to authenticated;
 grant update (category_id) on public.products to authenticated;
 
