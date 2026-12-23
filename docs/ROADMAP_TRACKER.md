@@ -34,7 +34,7 @@ Estado: completada. La migración `20261223000000_stage3_discovery.sql` ya está
 
 ## Etapa 4 — Pago Protegido y multi-vendedor
 
-Estado: implementada en el cliente. La migración `20261224000000_stage4_protected_payment.sql` está escrita y todavía no se aplicó.
+Estado: completada. La migración `20261224000000_stage4_protected_payment.sql` ya está aplicada en el proyecto real.
 
 - [x] Migración para una orden por vendedor, montos en centavos y Pago Protegido.
 - [x] El carrito agrupa productos por vendedor.
@@ -42,8 +42,22 @@ Estado: implementada en el cliente. La migración `20261224000000_stage4_protect
 - [x] RPC `quote_protected_checkout` y `create_protected_checkout`. El navegador no calcula precios ni comisiones.
 - [x] Página `/pedidos` con estados claros. `/orders` redirige a `/pedidos`.
 - [x] Base de verificación de entrega con QR y PIN de 6 dígitos: `delivery_challenges`, `issue_delivery_codes` y `confirm_protected_delivery`.
-- [ ] Aplicar a mano `20261224000000_stage4_protected_payment.sql` en el SQL Editor de Supabase.
-- [ ] Después de aplicarla, recargar y confirmar un checkout con sesión real.
+- [x] Migración aplicada a mano en el SQL Editor de Supabase.
+
+## Etapa 5 — Chat profesional estilo WhatsApp
+
+Estado: implementada en el cliente. La migración `20261225000000_stage5_chat.sql` está escrita y todavía no se aplicó.
+
+- [x] Diseño responsive de 3 breakpoints: escritorio con lista y chat, tablet con lista más estrecha, móvil de lista a hilo.
+- [x] Teclado virtual en iOS Safari y Android con `--kb-inset`.
+- [x] Canales Realtime privados `conversation:<id>`, con respaldo público mientras la migración no esté aplicada.
+- [x] Cursores de lectura en `conversation_reads`, con respaldo al marcado anterior de `messages.read_at`.
+- [x] Envío de imágenes en el chat, re-codificadas a WebP sin EXIF.
+- [x] Ofertas estructuradas: Hacer oferta, Aceptar y Contraofertar. El monto en centavos lo guarda el servidor.
+- [x] Banner fijo del producto y, si existe, de la orden relacionada.
+- [x] Protección básica anti-phishing: el cliente y el trigger rechazan enlaces externos y pedidos de claves o códigos.
+- [ ] Aplicar a mano `20261225000000_stage5_chat.sql` en el SQL Editor de Supabase.
+- [ ] Después de aplicarla, recargar y confirmar un chat real: mensaje, imagen, oferta y lectura.
 
 ## Pendiente heredado
 
@@ -53,6 +67,6 @@ Estado: implementada en el cliente. La migración `20261224000000_stage4_protect
 - [ ] Restringir el panel admin en servidor cuando RLS esté activo.
 - [ ] Crear el endpoint de firma de R2 antes de poner `VITE_MEDIA_PROVIDER=r2`.
 
-## Etapa 5
+## Etapa 6
 
 Estado: pendiente. No iniciada.

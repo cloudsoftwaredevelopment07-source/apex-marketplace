@@ -1,4 +1,5 @@
 :root {
+  --kb-inset: 0px;
   --apex-green: #00A86B;
   --apex-green-dark: #008C5A;
   --apex-black: #0A0A0A;
@@ -23,6 +24,7 @@ body {
 
 body.dark-body { background: #000; overflow: hidden; }
 body.reels-body { background: #000; color: white; overflow: hidden; }
+body.chat-body { overflow: hidden; }
 
 a { color: inherit; }
 
@@ -453,7 +455,7 @@ a { color: inherit; }
 .summary-row.total { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
 .summary-block { border-top: 1px solid var(--apex-border); padding-top: 12px; margin-top: 12px; }
 
-.chat-layout { display: flex; height: calc(100vh - 64px); background: #fff; }
+.chat-layout { display: flex; height: calc(100dvh - 64px - var(--kb-inset)); background: #fff; }
 .sidebar { width: 320px; border-right: 1px solid var(--apex-border); display: flex; flex-direction: column; background: white; }
 .sidebar-header { padding: 16px; border-bottom: 1px solid var(--apex-border); font-weight: 600; }
 .conv-list { flex: 1; overflow-y: auto; }
@@ -498,8 +500,37 @@ a { color: inherit; }
 .message.mine .bubble { background: var(--apex-green); color: white; }
 .bubble img { max-width: 180px; border-radius: 8px; margin-top: 4px; display: block; }
 .time { font-size: 11px; color: #9ca3af; margin-top: 4px; text-align: right; }
-.message.mine .time { color: rgba(255, 255, 255, 0.7); }
-.chat-input { padding: 12px; border-top: 1px solid var(--apex-border); display: flex; gap: 8px; background: white; }
+.chat-banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--apex-border);
+  background: white;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+.chat-banner img, .chat-banner-fallback {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #f4f4f5;
+  flex-shrink: 0;
+}
+.chat-banner-copy { display: flex; flex-direction: column; min-width: 0; }
+.chat-banner-copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-banner-copy span { font-size: 13px; color: var(--apex-gray); }
+.chat-banner-order { color: var(--apex-green-dark); }
+.offer-bubble { display: flex; flex-direction: column; gap: 4px; }
+.offer-label, .offer-status { font-size: 12px; opacity: 0.85; }
+.offer-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.message.mine .offer-actions .btn-outline { background: white; }
+.chat-safety-note { margin-top: 6px; font-size: 12px; }
+.chat-error, .chat-offer-note { padding: 0 12px 8px; font-size: 13px; color: #B45309; background: white; }
+.chat-offer { padding: 8px 12px 0; display: flex; gap: 8px; background: white; }
+.chat-offer input { flex: 1; padding: 8px 12px; border: 1px solid var(--apex-border); border-radius: 20px; font-family: inherit; }
+.chat-input { padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--apex-border); display: flex; gap: 8px; background: white; }
 .chat-input input[type="text"] { flex: 1; padding: 10px 14px; border: 1px solid var(--apex-border); border-radius: 20px; font-family: inherit; }
 .empty { flex: 1; display: flex; align-items: center; justify-content: center; color: #9ca3af; }
 .icon-btn { border-radius: 50%; width: 42px; height: 42px; padding: 0; }
@@ -637,7 +668,12 @@ a { color: inherit; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .page-loading { padding: 48px 20px; text-align: center; color: var(--apex-gray); }
 
-@media (max-width: 768px) {
+@media (min-width: 768px) and (max-width: 1023px) {
+  .sidebar { width: 260px; }
+  .message { max-width: 78%; }
+}
+
+@media (max-width: 767px) {
   .nav { display: none; }
   .hero h1 { font-size: 32px; }
   .hero-actions { flex-direction: column; align-items: center; }
@@ -648,4 +684,13 @@ a { color: inherit; }
   .chat-main.active { display: flex; }
   .sidebar.hidden { display: none; }
   .back-btn { display: block; }
+  .message { max-width: 86%; }
+}
+
+@media (max-width: 768px) {
+  .nav { display: none; }
+  .hero h1 { font-size: 32px; }
+  .hero-actions { flex-direction: column; align-items: center; }
+  .product-detail, .form-grid { grid-template-columns: 1fr; }
+  .user-menu { gap: 0; }
 }

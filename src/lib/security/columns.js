@@ -64,6 +64,7 @@ export const COLUMNS = {
     reel: ["id", "title", "price", "video_url", "videos"],
     carousel: ["id", "title", "price", "images", "video_url"],
     chatTarget: ["id", "title", "seller_id"],
+    chatBanner: ["id", "title", "price", "images", "slug", "seller_id", "status"],
     admin: ["id", "seller_id", "title", "price", "status", "created_at"],
     insert: [
       "seller_id",
@@ -120,6 +121,12 @@ export const COLUMNS = {
     read: ["id", "conversation_id", "sender_id", "content", "image_url", "read_at", "created_at"],
     insert: ["conversation_id", "sender_id", "content", "image_url"],
     readUpdate: ["read_at"],
+  },
+  conversation_reads: {
+    read: ["conversation_id", "user_id", "last_read_at", "last_read_message_id"],
+  },
+  chat_offers: {
+    read: ["id", "conversation_id", "sender_id", "amount_cents", "status", "parent_offer_id", "created_at"],
   },
   user_events: {
     read: ["user_id", "product_id", "event_type"],

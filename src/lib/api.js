@@ -549,6 +549,103 @@ export async function getChatProduct(productId) {
   return data;
 }
 
+export async function getChatBanner(productId) {
+  let { data, error } = await supabase
+    .from("products")
+    .select(columnList("products", "chatBanner"))
+    .eq("id", productId)
+    .maybeSingle();
+  if (error && missingRelation(error)) {
+    ({ data, error } = await supabase
+      .from("products")
+      .select(columnList("products", "cart"))
+      .eq("id", productId)
+      .maybeSingle());
+  }
+  if (error) throw error;
+  if (!data) return data;
+  const [product] = await hydrateProducts([data]);
+  return product;
+}
+
+let stage5Schema = null;
+
+export async function getStage5Schema() {
+  if (stage5Schema) return stage5Schema;
+  const reads = await supabase.from("conversation_reads").select(columnList("conversation_reads", "read")).limit(1);
+  const offers = await supabase.from("chat_offers").select(columnList("chat_offers", "read")).limit(1);
+  stage5Schema = {
+    reads: !reads.error,
+    offers: !offers.error,
+  };
+  return stage5Schema;
+}
+
+export async function listConversationReads(conversationId) {
+  const schema = await getStage5Schema();
+  if (!schema.reads) return [];
+  const { data, error } = await supabase
+    .from("conversation_reads")
+    .select(columnList("conversation_reads", "read"))
+    .eq("conversation_id", conversationId);
+  if (error) throw error;
+  return data || [];
+}
+
+export async function listChatOffers(conversationId) {
+  const schema = await getStage5Schema();
+  if (!schema.offers) return [];
+  const { data, error } = await supabase
+    .from("chat_offers")
+    .select(columnList("chat_offers", "read"))
+    .eq("conversation_id", conversationId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return data || [];
+}
+
+export async function markConversationReadCursor(conversationId) {
+  const schema = await getStage5Schema();
+  if (!schema.reads) return false;
+  const { error } = await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
+  if (error && (missingFunction(error) || missingRelation(error))) return false;
+  if (error) throw error;
+  return true;
+}
+
+export async function createChatOffer(conversationId, amount, parentOfferId = null) {
+  const { data, error } = await supabase.rpc("create_chat_offer", {
+    p_conversation_id: conversationId,
+    p_amount: amount,
+    p_parent_offer_id: parentOfferId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function respondChatOffer(offerId, action) {
+  const { data, error } = await supabase.rpc("respond_chat_offer", {
+    p_offer_id: offerId,
+    p_action: action,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function findChatOrder(productId, buyerId, sellerId) {
+  const schema = await getStage4Schema();
+  if (!schema.orderColumns) return null;
+  const { data, error } = await supabase
+    .from("orders")
+    .select(`${columnList("orders", "protectedRead")}, order_items(${columnList("order_items", "read")})`)
+    .eq("buyer_id", buyerId)
+    .eq("seller_id", sellerId)
+    .order("created_at", { ascending: false })
+    .limit(8);
+  if (error) throw error;
+  return (data || []).find((order) => (order.order_items || []).some((item) => item.product_id === productId)) || null;
+}
+
 export async function findConversation(productId, buyerId) {
   const { data, error } = await supabase
     .from("conversations")
@@ -589,6 +686,8 @@ export async function sendMessage(input) {
 }
 
 export async function markConversationRead(conversationId, userId) {
+  const usedCursor = await markConversationReadCursor(conversationId);
+  if (usedCursor) return;
   const payload = pick("messages", "readUpdate", { read_at: new Date().toISOString() });
   const { error } = await supabase
     .from("messages")
