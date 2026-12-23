@@ -235,6 +235,7 @@ a { color: inherit; }
 }
 .thumbs img.active, .thumbs video.active { border-color: var(--apex-green); }
 .product-actions { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+.product-actions .liked { border-color: var(--apex-green); color: var(--apex-green-dark); }
 .product-copy { color: #4B5563; line-height: 1.6; margin-bottom: 24px; }
 .product-price { font-size: 28px; font-weight: 600; color: var(--apex-green); margin-bottom: 16px; }
 .product-title { font-size: 32px; margin-bottom: 8px; }

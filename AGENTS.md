@@ -13,7 +13,7 @@ Reglas para cualquier agente o persona que modifique este repositorio.
 - No rompas el login, la publicación de productos ni el carrito (`apex_cart` en `localStorage`).
 - No cambies el color principal `#00A86B`.
 - No pongas credenciales de Cloudflare R2 en el cliente, en el repositorio ni en logs. El navegador solo puede llamar a un endpoint de firma.
-- No apliques `supabase/migrations/20261218000000_prepare_cls_rls.sql`, `supabase/migrations/20261222000000_stage2_photo_first.sql`, `supabase/migrations/20261223000000_stage3_discovery.sql`, `supabase/migrations/20261224000000_stage4_protected_payment.sql` ni `supabase/migrations/20261225000000_stage5_chat.sql` sin revisar tipos y políticas contra el esquema real.
+- No apliques `supabase/migrations/20261218000000_prepare_cls_rls.sql`, `supabase/migrations/20261222000000_stage2_photo_first.sql`, `supabase/migrations/20261223000000_stage3_discovery.sql`, `supabase/migrations/20261224000000_stage4_protected_payment.sql`, `supabase/migrations/20261225000000_stage5_chat.sql` ni `supabase/migrations/20261226000000_stage6_recommendations.sql` sin revisar tipos y políticas contra el esquema real.
 - No calcules precios, totales ni comisiones en el navegador. El dinero de checkout vive en centavos y lo calcula el servidor.
 - No uses la palabra Escrow en la interfaz. El nombre del flujo es Pago Protegido.
 

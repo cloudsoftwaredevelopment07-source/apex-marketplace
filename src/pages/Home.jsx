@@ -11,6 +11,7 @@ export default function Home() {
   const categories = useCategories();
   const [params] = useSearchParams();
   const [products, setProducts] = useState([]);
+  const [personalized, setPersonalized] = useState(false);
   const [status, setStatus] = useState("loading");
 
   useEffect(() => {
@@ -31,9 +32,11 @@ export default function Home() {
     let active = true;
     setStatus("loading");
     getRecommendedProducts(user?.id)
-      .then((rows) => {
+      .then((result) => {
         if (!active) return;
+        const rows = result.products || [];
         setProducts(rows);
+        setPersonalized(Boolean(result.personalized));
         setStatus(rows.length ? "ready" : "empty");
       })
       .catch(() => {
@@ -69,7 +72,7 @@ export default function Home() {
       <div className="container">
         <section className="section">
           <div className="section-header">
-            <h2>Productos recientes</h2>
+            <h2>{personalized ? "Recomendados para ti" : "Productos recientes"}</h2>
             <Link to="/explorar" className="see-all">Ver todo →</Link>
           </div>
           {status === "loading" && <p className="muted">Cargando productos...</p>}

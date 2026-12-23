@@ -147,8 +147,88 @@ async function hydrateProducts(rows) {
   });
 }
 
+let stage6Schema = null;
+
+export async function getStage6Schema() {
+  if (stage6Schema) return stage6Schema;
+  const stats = await supabase.from("user_event_stats").select(columnList("user_event_stats", "read")).limit(1);
+  const likes = await supabase.from("product_likes").select(columnList("product_likes", "read")).limit(1);
+  const recommend = await supabase.rpc("recommend_products", { p_limit: 1 });
+  stage6Schema = {
+    stats: !missingRelation(stats.error),
+    likes: !missingRelation(likes.error),
+    recommend: !missingFunction(recommend.error),
+  };
+  return stage6Schema;
+}
+
+const recordedEvents = new Set();
+
+export async function recordUserEvent(userId, productId, eventType) {
+  if (!userId || !productId || !eventType) return;
+  const key = `${userId}:${productId}:${eventType}`;
+  if (recordedEvents.has(key)) return;
+  recordedEvents.add(key);
+
+  try {
+    const schema = await getStage6Schema();
+    if (schema.stats) {
+      const { error } = await supabase.rpc("record_user_event", {
+        p_product_id: productId,
+        p_event_type: eventType,
+      });
+      if (!error) return;
+      if (!missingFunction(error) && !missingRelation(error)) throw error;
+    }
+
+    if (eventType !== "view") return;
+    const eventPayload = pick("user_events", "insert", {
+      user_id: userId,
+      product_id: productId,
+      event_type: "view",
+    });
+    const { error } = await supabase.from("user_events").insert(eventPayload);
+    if (error) throw error;
+  } catch (error) {
+    recordedEvents.delete(key);
+    throw error;
+  }
+}
+
+export async function getProductLike(userId, productId) {
+  const schema = await getStage6Schema();
+  if (!schema.likes || !userId || !productId) return false;
+  const { data, error } = await supabase
+    .from("product_likes")
+    .select(columnList("product_likes", "read"))
+    .eq("user_id", userId)
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function toggleProductLike(productId) {
+  const schema = await getStage6Schema();
+  if (!schema.likes) {
+    throw new Error("Los likes se activan al aplicar la migración de recomendaciones");
+  }
+  const { data, error } = await supabase.rpc("toggle_product_like", { p_product_id: productId });
+  if (error) throw error;
+  return Boolean(data);
+}
+
 export async function getRecommendedProducts(userId) {
+  const schema = await getStage6Schema();
+  if (schema.recommend) {
+    const { data, error } = await supabase.rpc("recommend_products", { p_limit: 8 });
+    if (error) throw error;
+    const products = await hydrateProducts(data || []);
+    return { products, personalized: Boolean(userId) && products.length > 0 };
+  }
+
   let products = [];
+  let personalized = false;
   const columns = await productPublicColumns();
 
   if (userId) {
@@ -176,6 +256,7 @@ export async function getRecommendedProducts(userId) {
       query = await applyCategoryFilter(query, topCategory);
       const { data } = await query;
       products = data || [];
+      personalized = products.length > 0;
     }
   }
 
@@ -189,7 +270,7 @@ export async function getRecommendedProducts(userId) {
     products = data || [];
   }
 
-  return hydrateProducts(products);
+  return { products: await hydrateProducts(products), personalized };
 }
 
 function applyLocalDiscovery(rows, { search, minPrice, maxPrice, sort, onlyVideo } = {}) {
@@ -354,12 +435,13 @@ export async function deleteProduct(id) {
 }
 
 export async function recordProductView(userId, productId, currentViews) {
-  const eventPayload = pick("user_events", "insert", {
-    user_id: userId,
-    product_id: productId,
-    event_type: "view",
-  });
-  await supabase.from("user_events").insert(eventPayload);
+  const schema = await getStage6Schema();
+  if (schema.stats) {
+    await recordUserEvent(userId, productId, "view");
+    return;
+  }
+
+  await recordUserEvent(userId, productId, "view");
 
   // Direct column update matches the database today. After the CLS migration,
   // set VITE_USE_VIEW_RPC=true so only increment_product_views can change views.

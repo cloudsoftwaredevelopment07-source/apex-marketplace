@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import Layout from "../components/Layout";
 import { categoryLabel, money } from "../constants";
 import { useAuth } from "../context/AuthContext";
-import { getProductByRef, recordProductView } from "../lib/api";
+import { getProductByRef, getProductLike, recordProductView, toggleProductLike } from "../lib/api";
 import { addToCart } from "../lib/cart";
 
 export default function Product() {
@@ -14,6 +14,7 @@ export default function Product() {
   const [product, setProduct] = useState(null);
   const [status, setStatus] = useState("loading");
   const [active, setActive] = useState(null);
+  const [liked, setLiked] = useState(false);
 
   useEffect(() => {
     document.title = "Producto • APEX";
@@ -49,8 +50,21 @@ export default function Product() {
   useEffect(() => {
     if (!user || !product) return undefined;
     recordProductView(user.id, product.id, product.views).catch(() => {});
+    getProductLike(user.id, product.id)
+      .then(setLiked)
+      .catch(() => setLiked(false));
     return undefined;
   }, [user, product]);
+
+  async function onLike() {
+    if (!user || !product) return;
+    try {
+      const next = await toggleProductLike(product.id);
+      setLiked(next);
+    } catch (err) {
+      window.alert(err.message);
+    }
+  }
 
   const videos = product?.videos?.length ? product.videos : (product?.video_url ? [product.video_url] : []);
   const images = product?.images || [];
@@ -106,6 +120,11 @@ export default function Product() {
                 <button type="button" className="btn btn-outline btn-lg" onClick={() => navigate(`/chat?product=${product.id}`)}>
                   Contactar vendedor
                 </button>
+                {user && (
+                  <button type="button" className={`btn btn-outline btn-lg${liked ? " liked" : ""}`} onClick={onLike}>
+                    {liked ? "Te gusta" : "Me gusta"}
+                  </button>
+                )}
               </div>
             </div>
           </>

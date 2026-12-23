@@ -132,6 +132,12 @@ export const COLUMNS = {
     read: ["user_id", "product_id", "event_type"],
     insert: ["user_id", "product_id", "event_type"],
   },
+  user_event_stats: {
+    read: ["user_id", "product_id", "event_type", "event_count", "last_at"],
+  },
+  product_likes: {
+    read: ["user_id", "product_id", "created_at"],
+  },
   categories: {
     public: ["id", "slug", "name", "sort_order", "active"],
   },

@@ -46,7 +46,7 @@ Estado: completada. La migración `20261224000000_stage4_protected_payment.sql` 
 
 ## Etapa 5 — Chat profesional estilo WhatsApp
 
-Estado: implementada en el cliente. La migración `20261225000000_stage5_chat.sql` está escrita y todavía no se aplicó.
+Estado: completada. La migración `20261225000000_stage5_chat.sql` ya está aplicada en el proyecto real.
 
 - [x] Diseño responsive de 3 breakpoints: escritorio con lista y chat, tablet con lista más estrecha, móvil de lista a hilo.
 - [x] Teclado virtual en iOS Safari y Android con `--kb-inset`.
@@ -56,8 +56,18 @@ Estado: implementada en el cliente. La migración `20261225000000_stage5_chat.sq
 - [x] Ofertas estructuradas: Hacer oferta, Aceptar y Contraofertar. El monto en centavos lo guarda el servidor.
 - [x] Banner fijo del producto y, si existe, de la orden relacionada.
 - [x] Protección básica anti-phishing: el cliente y el trigger rechazan enlaces externos y pedidos de claves o códigos.
-- [ ] Aplicar a mano `20261225000000_stage5_chat.sql` en el SQL Editor de Supabase.
-- [ ] Después de aplicarla, recargar y confirmar un chat real: mensaje, imagen, oferta y lectura.
+- [x] Migración aplicada a mano en el SQL Editor de Supabase.
+
+## Etapa 6 — Recomendaciones y telemetría ligera
+
+Estado: implementada en el cliente. La migración `20261226000000_stage6_recommendations.sql` está escrita y todavía no se aplicó.
+
+- [x] Registro de vistas, clics y likes con deduplicación en el cliente y en `record_user_event`.
+- [x] Compactación en `user_event_stats` y purga de `user_events` con `purge_user_events`.
+- [x] Sección de recomendados en inicio, con `recommend_products` cuando la función exista.
+- [x] Límites de consulta: máximo 12 recomendados, ventanas de 30 y 10 minutos, y tope de 400 eventos crudos por usuario.
+- [ ] Aplicar a mano `20261226000000_stage6_recommendations.sql` en el SQL Editor de Supabase.
+- [ ] Después de aplicarla, recargar y confirmar una vista, un clic, un like y la sección de recomendados.
 
 ## Pendiente heredado
 
@@ -67,6 +77,6 @@ Estado: implementada en el cliente. La migración `20261225000000_stage5_chat.sq
 - [ ] Restringir el panel admin en servidor cuando RLS esté activo.
 - [ ] Crear el endpoint de firma de R2 antes de poner `VITE_MEDIA_PROVIDER=r2`.
 
-## Etapa 6
+## Etapa 7
 
 Estado: pendiente. No iniciada.

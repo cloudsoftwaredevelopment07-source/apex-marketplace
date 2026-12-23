@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { money } from "../constants";
-import { listReels } from "../lib/api";
+import { useAuth } from "../context/AuthContext";
+import { listReels, recordUserEvent } from "../lib/api";
 import { productPath } from "../lib/slug";
 
 const PRELOAD_RADIUS = 1;
 
 export default function Reels() {
+  const { user } = useAuth();
   const [reels, setReels] = useState([]);
   const [status, setStatus] = useState("loading");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -76,6 +78,13 @@ export default function Reels() {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [activeIndex, soundOn, status, reels]);
+
+  useEffect(() => {
+    const product = reels[activeIndex];
+    if (!user?.id || !product?.id) return undefined;
+    recordUserEvent(user.id, product.id, "view").catch(() => {});
+    return undefined;
+  }, [user?.id, reels, activeIndex]);
 
   return (
     <>

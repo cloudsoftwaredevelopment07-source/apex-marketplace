@@ -1,8 +1,11 @@
 import { Link } from "react-router-dom";
 import { money } from "../constants";
+import { useAuth } from "../context/AuthContext";
+import { recordUserEvent } from "../lib/api";
 import { productPath } from "../lib/slug";
 
 export default function ProductCard({ product, preferVideo = false }) {
+  const { user } = useAuth();
   const image = product.images?.[0];
   const showVideo = preferVideo && product.video_url;
 
@@ -23,7 +26,13 @@ export default function ProductCard({ product, preferVideo = false }) {
   }
 
   return (
-    <Link to={productPath(product)} className="product-card">
+    <Link
+      to={productPath(product)}
+      className="product-card"
+      onClick={() => {
+        if (user?.id) recordUserEvent(user.id, product.id, "click").catch(() => {});
+      }}
+    >
       {media}
       <div className="product-info">
         <h3>{product.title}</h3>
