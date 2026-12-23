@@ -1,22 +1,49 @@
 import { useCallback, useEffect, useState } from "react";
 import Layout from "../components/Layout";
-import { money } from "../constants";
+import { formatCents, money } from "../constants";
 import { useAuth } from "../context/AuthContext";
-import { listBuyerOrders, listSellerOrderItems, updateOrderStatus } from "../lib/api";
+import {
+  confirmProtectedDelivery,
+  getStage4Schema,
+  issueDeliveryCodes,
+  listBuyerOrders,
+  listProtectedOrders,
+  listSellerOrderItems,
+} from "../lib/api";
 
 const STATUS = {
   pending_payment: { label: "Pendiente de pago", color: "#F59E0B" },
-  held: { label: "Dinero retenido (escrow)", color: "#3B82F6" },
+  protected: { label: "Pago Protegido", color: "#3B82F6" },
+  held: { label: "Pago Protegido", color: "#3B82F6" },
   released: { label: "Liberado al vendedor", color: "#10B981" },
   cancelled: { label: "Cancelado", color: "#DC2626" },
 };
+
+function orderTitle(order) {
+  const titles = (order.order_items || []).map((item) => item.products?.title).filter(Boolean);
+  return titles.join(", ") || "Producto";
+}
 
 export default function Orders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [status, setStatus] = useState("loading");
+  const [codes, setCodes] = useState({});
+  const [confirm, setConfirm] = useState({});
 
   const load = useCallback(async () => {
+    const schema = await getStage4Schema();
+    if (schema.orderColumns) {
+      const rows = await listProtectedOrders(user.id);
+      setOrders((rows || []).map((order) => ({
+        ...order,
+        title: orderTitle(order),
+        role: order.buyer_id === user.id ? "buyer" : "seller",
+      })));
+      setStatus(rows?.length ? "ready" : "empty");
+      return;
+    }
+
     const [buyerOrders, sellerItems] = await Promise.all([
       listBuyerOrders(user.id),
       listSellerOrderItems(user.id),
@@ -51,10 +78,19 @@ export default function Orders() {
     load().catch(() => setStatus("empty"));
   }, [load]);
 
-  async function confirmDelivery(orderId) {
-    if (!window.confirm("¿Confirmas que recibiste el producto? El 85% se liberará al vendedor.")) return;
+  async function showCodes(orderId) {
     try {
-      await updateOrderStatus(orderId, "released");
+      const next = await issueDeliveryCodes(orderId);
+      setCodes((current) => ({ ...current, [orderId]: next }));
+    } catch (err) {
+      window.alert(err.message);
+    }
+  }
+
+  async function submitDelivery(orderId) {
+    const form = confirm[orderId] || {};
+    try {
+      await confirmProtectedDelivery(orderId, form.pin || "", form.qr || "");
       await load();
     } catch (err) {
       window.alert(err.message);
@@ -65,25 +101,60 @@ export default function Orders() {
     <Layout footer={false}>
       <main className="container page">
         <h1 className="page-title" style={{ fontSize: 28 }}>Mis pedidos</h1>
-        <p className="page-subtitle">Seguimiento de tus compras y ventas.</p>
+        <p className="page-subtitle">Pago Protegido: cada vendedor tiene su propia orden.</p>
         {status === "loading" && <p className="muted">Cargando...</p>}
         {status === "empty" && <p className="muted">No tienes pedidos aún.</p>}
         {status === "ready" && orders.map((order) => {
           const state = STATUS[order.status] || { label: order.status, color: "#6B7280" };
+          const amount = order.buyer_total_cents != null
+            ? formatCents(order.role === "seller" ? order.seller_payout_cents : order.buyer_total_cents)
+            : money(order.total);
+          const protectedOrder = order.status === "protected" || order.status === "held";
           return (
-            <div className="owned-card" key={`${order.role}-${order.id}`}>
+            <div className="owned-card" key={`${order.role}-${order.id}`} style={{ alignItems: "flex-start" }}>
               <div style={{ flex: 1 }}>
                 <strong>{order.title}</strong>
                 <div className="muted" style={{ fontSize: 14, marginTop: 4 }}>
-                  {money(order.total)} · {order.role === "buyer" ? "Compra" : "Venta"}
+                  {amount} · {order.role === "buyer" ? "Compra" : "Venta"}
                 </div>
                 <div style={{ fontSize: 13, marginTop: 6, color: state.color, fontWeight: 500 }}>{state.label}</div>
+                {order.role === "buyer" && protectedOrder && order.buyer_total_cents != null && (
+                  <button type="button" className="btn btn-outline" style={{ marginTop: 10 }} onClick={() => showCodes(order.id)}>
+                    Mostrar PIN y QR
+                  </button>
+                )}
+                {codes[order.id] && (
+                  <div className="muted" style={{ marginTop: 8 }}>
+                    <div>PIN: {codes[order.id].delivery_pin}</div>
+                    <div>QR: {codes[order.id].qr_token}</div>
+                  </div>
+                )}
+                {order.role === "seller" && protectedOrder && order.buyer_total_cents != null && (
+                  <div style={{ marginTop: 10, display: "grid", gap: 8 }}>
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      placeholder="PIN de 6 dígitos"
+                      value={confirm[order.id]?.pin || ""}
+                      onChange={(event) => setConfirm((current) => ({
+                        ...current,
+                        [order.id]: { ...current[order.id], pin: event.target.value },
+                      }))}
+                    />
+                    <input
+                      placeholder="Código QR"
+                      value={confirm[order.id]?.qr || ""}
+                      onChange={(event) => setConfirm((current) => ({
+                        ...current,
+                        [order.id]: { ...current[order.id], qr: event.target.value },
+                      }))}
+                    />
+                    <button type="button" className="btn btn-primary" onClick={() => submitDelivery(order.id)}>
+                      Verificar entrega
+                    </button>
+                  </div>
+                )}
               </div>
-              {order.role === "buyer" && order.status === "held" && (
-                <button type="button" className="btn btn-primary" style={{ padding: "8px 14px", fontSize: 13 }} onClick={() => confirmDelivery(order.id)}>
-                  Confirmar entrega
-                </button>
-              )}
             </div>
           );
         })}

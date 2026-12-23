@@ -417,6 +417,75 @@ export async function getCheckoutProduct(id) {
   return data;
 }
 
+let stage4Schema = null;
+
+function missingFunction(error) {
+  const code = error?.code || "";
+  const message = error?.message || "";
+  return code === "PGRST202" || /Could not find the function/i.test(message);
+}
+
+export async function getStage4Schema() {
+  if (stage4Schema) return stage4Schema;
+  const quote = await supabase.rpc("quote_protected_checkout", { items: [] });
+  const columns = await supabase.from("orders").select(columnList("orders", "protectedRead")).limit(1);
+  stage4Schema = {
+    checkout: !missingFunction(quote.error),
+    orderColumns: !columns.error,
+  };
+  return stage4Schema;
+}
+
+function cartPayload(items) {
+  return (items || []).map((item) => ({
+    product_id: item.id || item.product_id,
+    quantity: item.qty || item.quantity || 1,
+  }));
+}
+
+export async function quoteProtectedCheckout(items) {
+  const { data, error } = await supabase.rpc("quote_protected_checkout", { items: cartPayload(items) });
+  if (error) throw error;
+  return data;
+}
+
+export async function createProtectedCheckout(items, address) {
+  const { data, error } = await supabase.rpc("create_protected_checkout", {
+    items: cartPayload(items),
+    shipping_address: address,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function issueDeliveryCodes(orderId) {
+  const { data, error } = await supabase.rpc("issue_delivery_codes", { p_order_id: orderId });
+  if (error) throw error;
+  return data;
+}
+
+export async function confirmProtectedDelivery(orderId, pin, qrToken) {
+  const { data, error } = await supabase.rpc("confirm_protected_delivery", {
+    p_order_id: orderId,
+    p_pin: pin,
+    p_qr_token: qrToken,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function listProtectedOrders(userId) {
+  const schema = await getStage4Schema();
+  if (!schema.orderColumns) return null;
+  const { data, error } = await supabase
+    .from("orders")
+    .select(`${columnList("orders", "protectedRead")}, order_items(product_id, quantity, products(title))`)
+    .or(`buyer_id.eq.${userId},seller_id.eq.${userId}`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+}
+
 export async function createPendingOrder({ buyerId, total, address }) {
   const payload = pick("orders", "insert", {
     buyer_id: buyerId,

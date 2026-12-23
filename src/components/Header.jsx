@@ -30,7 +30,7 @@ export default function Header() {
             <div className="user-menu">
               {profile?.full_name && <span className="user-name">{profile.full_name}</span>}
               <Link to="/cart" className="btn btn-ghost">Carrito</Link>
-              <Link to="/orders" className="btn btn-ghost">Pedidos</Link>
+              <Link to="/pedidos" className="btn btn-ghost">Pedidos</Link>
               <Link to="/profile" className="btn btn-ghost">Perfil</Link>
               {profile?.role === "admin" && <Link to="/admin" className="btn btn-ghost">Admin</Link>}
               <button type="button" className="btn btn-ghost" onClick={signOut}>Salir</button>

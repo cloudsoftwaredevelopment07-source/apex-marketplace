@@ -49,7 +49,8 @@ export default function App() {
         <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
         <Route path="/reels" element={<Reels />} />
         <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
-        <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+        <Route path="/pedidos" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
+        <Route path="/orders" element={<Navigate to="/pedidos" replace />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/carousel" element={<Carousel />} />
