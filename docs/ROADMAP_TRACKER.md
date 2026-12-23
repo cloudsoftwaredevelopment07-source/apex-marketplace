@@ -27,15 +27,15 @@ Estado: completada. La migración `20261222000000_stage2_photo_first.sql` ya est
 
 ## Etapa 3 — Descubrimiento y Reels
 
-Estado: implementada en el cliente. La migración `20261223000000_stage3_discovery.sql` está preparada y todavía no se aplicó.
+Estado: completada. La migración `20261223000000_stage3_discovery.sql` ya está aplicada en el proyecto real.
 
-- [x] Búsqueda tolerante a tildes y errores tipográficos en el cliente, también por nombre de categoría.
-- [x] Migración preparada con `unaccent`, `pg_trgm`, `products.slug` y la función `search_products`.
+- [x] Búsqueda tolerante a tildes y errores tipográficos, también por nombre de categoría.
+- [x] Migración aplicada con `unaccent`, `pg_trgm`, `products.slug` y la función `search_products`.
+- [x] `/explorar` usa `search_products` cuando esa función responde. La búsqueda en el navegador queda solo como respaldo si la función no está disponible.
 - [x] Página `/explorar` con búsqueda, categoría, precio mínimo, precio máximo, orden y filtro de video. `/explore` redirige a `/explorar`.
-- [x] Ficha `/p/:slug`. Mientras `slug` no exista en la base, el slug se arma con el título y el inicio del id. `/product/:id` sigue abriendo la ficha.
+- [x] Ficha `/p/:slug` con el slug guardado en `products.slug`. `/product/:id` sigue abriendo la ficha.
 - [x] Reels verticales con scroll-snap, IntersectionObserver y precarga limitada al reel activo y a los vecinos.
-- [ ] Aplicar a mano `20261223000000_stage3_discovery.sql` en el SQL Editor de Supabase.
-- [ ] Después de aplicarla, recargar la app y confirmar que la búsqueda usa `search_products` y que la ficha abre por el slug guardado.
+- [x] Comprobado en el proyecto real: `camiza` encuentra `camisa azul`, `electronica` encuentra Electrónica, y `/p/camisa-azul-fea19c79` abre la ficha.
 
 ## Pendiente heredado
 
@@ -44,3 +44,7 @@ Estado: implementada en el cliente. La migración `20261223000000_stage3_discove
 - [ ] Después de esa migración, activar `VITE_USE_VIEW_RPC` y `VITE_USE_PUBLIC_PROFILES`.
 - [ ] Restringir el panel admin en servidor cuando RLS esté activo.
 - [ ] Crear el endpoint de firma de R2 antes de poner `VITE_MEDIA_PROVIDER=r2`.
+
+## Etapa 4
+
+Estado: pendiente. No iniciada.
